@@ -56,6 +56,20 @@ public class SettingsActivity extends Activity {
     private TextView mStatus;
     private TextView mWealthPreview;
 
+    /** 是否已经从 remote preferences 成功读过一次值（连接晚到时只自动补读一次，避免覆盖用户正在输入的内容）。 */
+    private boolean mLoaded;
+
+    /** 服务连接状态回调：连上就补读配置，断开就把状态灯切回去。 */
+    private final ModApp.ServiceStateListener mServiceStateListener = connected -> {
+        refreshStatus();
+        if (connected) {
+            if (!mLoaded) loadValues();
+        } else {
+            mLoaded = false;
+            refreshSummary();
+        }
+    };
+
     private int cBg;
     private int cCard;
     private int cChip;
@@ -83,14 +97,36 @@ public class SettingsActivity extends Activity {
         getWindow().setNavigationBarColor(cBg);
 
         setContentView(buildUi());
-        loadValues();
+
+        // 服务是异步绑定的，冷启动时多半还没到：先显示「正在连接」，等回调到了再补读配置
+        refreshStatus();
+        if (!ModApp.isConnected() && getApplication() instanceof ModApp) {
+            ((ModApp) getApplication()).retryBind();
+        }
+        if (ModApp.isConnected()) loadValues();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        ModApp.addServiceStateListener(mServiceStateListener);
+        if (!ModApp.isConnected() && getApplication() instanceof ModApp) {
+            ((ModApp) getApplication()).retryBind();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        ModApp.removeServiceStateListener(mServiceStateListener);
+        super.onStop();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refreshStatus();
-        refreshSummary();
+        if (ModApp.isConnected() && !mLoaded) loadValues();
+        else refreshSummary();
     }
 
     // ---------------------------------------------------------------- 构建 UI
@@ -367,7 +403,7 @@ public class SettingsActivity extends Activity {
         if (mStatus == null) return;
         XposedService service = ModApp.service();
         if (service == null) {
-            mStatus.setText("● 未连接 LSPosed 服务");
+            mStatus.setText("● 正在连接 LSPosed 服务…");
             mStatus.setTextColor(cSecondary);
         } else {
             mStatus.setText("● 已连接 LSPosed 服务 · API " + service.getApiVersion());
@@ -414,7 +450,7 @@ public class SettingsActivity extends Activity {
         if (mSummary == null) return;
         SharedPreferences p = prefs();
         if (p == null) {
-            mSummary.setText("未连接 LSPosed 服务，无法读取已保存值");
+            mSummary.setText("等待 LSPosed 服务连接后显示已保存值…");
             return;
         }
         StringBuilder sb = new StringBuilder();
@@ -440,10 +476,12 @@ public class SettingsActivity extends Activity {
     private void loadValues() {
         SharedPreferences p = prefs();
         if (p == null) {
-            toast("未连接 LSPosed 服务，先保存会失败；请确认模块已在 LSPosed 中启用");
+            // 还在绑定中：不打断用户，等 onServiceBind 回调到了再自动补读
             updateWealthPreview("");
+            refreshSummary();
             return;
         }
+        mLoaded = true;
         mEnabled.setChecked(p.getBoolean("enabled", true));
         set(mFields.get("diamond"), p.getString("diamond", ""));
         set(mFields.get("maoliang"), p.getString("maoliang", ""));
@@ -479,6 +517,7 @@ public class SettingsActivity extends Activity {
         e.putBoolean("toastRevoke", mToast.isChecked());
         e.putBoolean("hideActive", mHideActive.isChecked());
         e.apply();
+        mLoaded = true;
         refreshSummary();
         toast("已保存，重启目标应用后生效");
     }

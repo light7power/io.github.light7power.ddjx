@@ -3,7 +3,7 @@
 基于 **libxposed API 102**（`io.github.libxposed:api:102.0.0`）编写的现代 Xposed 模块，只对 `cn.ddegame.ddapp` 生效。
 
 - 模块包名：`io.github.light7power.ddjx`（v1.5.0 起，为满足 Xposed Module Repository 的包名要求由 `com.ddjx.mod` 迁移而来）；模块名：DDDJ 助手
-- 产物：`DDDJ助手-v1.5.0.apk`（debug 签名，可直接安装）
+- 产物：`DDDJ助手-v1.5.1.apk`（debug 签名，可直接安装）
 - 工程：本目录（Gradle 9.5.1 + AGP 9.2.1 + JDK 21 + compileSdk 37）
 
 ## 一、功能
@@ -166,3 +166,24 @@ app/src/main/
 
 字段类型核对：`FansCount/FollowCount/FriendCount/VipLevel/DiamondBalance/RevenueBalance` 均为 `String`；
 `CurrentNobilityExp/NeedExpToNextLevel/NextLevelTotalExp/ExpToNextLevelPercent` 为 `int`；`UserVipConfig` 的 `NobilityLevel/NobilityName/NobilityHighestLevel` 均为 `String`。
+
+## 八、设置页「未连接 LSPosed 服务」的原因与修复
+
+现象：打开设置页经常显示「未连接」，把 App 切后台再回来（或点一次保存后切回来）就变成「已连接」。
+
+原因不是 LSPosed 没启用，而是**连接本身是异步的**：
+
+1. 模块 App 进程里的 `io.github.libxposed.service.XposedProvider`（AAR 自动合并进清单）会去 bind LSPosed 的 `IXposedService`，`XposedServiceHelper.onBinderReceived` 拿到 binder 后才回调 `onServiceBind`；
+2. 设置页 `onCreate → onResume` 这两次查询都在这几百毫秒之前，`ModApp.service()` 还是 `null`，于是停在「未连接」；
+3. 旧版只有 `onResume` 会再查一次，所以只有切后台回来才会刷新——看起来像“时好时坏”，实际是**只查了一次状态、没有监听绑定事件**。
+
+修复（v1.5.1）：
+
+- `ModApp` 维护一个 UI 回调列表，在 `onServiceBind` / `onServiceDied` 里主线程分发状态；
+- 设置页 `onStart` 注册、`onStop` 注销；状态灯实时从「正在连接…」变「已连接 · API 102」；
+- 连上后若还没读过配置，自动补读一次（`mLoaded` 保证不会反复覆盖用户正在输入的内容）；
+- `onCreate/onStart` 时若仍未连接，主动再 `registerListener` 一次，让 helper 把缓存的 binder 补发出来（幂等）；
+- 页面上不再因为“打开时没连上”就弹“保存会失败”，只有真正点保存时没连上才提示。
+
+注：官方 `io.github.libxposed:service` 的 `XposedServiceHelper.registerListener()` 只接受**一个**监听者且是静态字段，
+所以不要在 Activity 里再注册第二个 listener，否则会把 `ModApp` 的监听顶掉；正确做法是由 Application 统一持有并向 UI 分发。
