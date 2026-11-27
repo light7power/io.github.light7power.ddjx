@@ -1,9 +1,9 @@
-# DDDJ 助手（dddj.apk / cn.ddegame.ddapp 4.7.3 专用 Xposed 模块）
+# 东东电竞助手（东东电竞 / dddj.apk / cn.ddegame.ddapp 4.7.3 专用 Xposed 模块）
 
 基于 **libxposed API 102**（`io.github.libxposed:api:102.0.0`）编写的现代 Xposed 模块，只对 `cn.ddegame.ddapp` 生效。
 
-- 模块包名：`io.github.light7power.ddjx`（v1.5.0 起，为满足 Xposed Module Repository 的包名要求由 `com.ddjx.mod` 迁移而来）；模块名：DDDJ 助手
-- 产物：`DDDJ助手-v1.5.1.apk`（debug 签名，可直接安装）
+- 模块包名：`io.github.light7power.ddjx`（v1.5.0 起，为满足 Xposed Module Repository 的包名要求由 `com.ddjx.mod` 迁移而来）；模块名：东东电竞助手
+- 产物：`东东电竞助手-v1.6.0.apk`（debug 签名，可直接安装）
 - 工程：本目录（Gradle 9.5.1 + AGP 9.2.1 + JDK 21 + compileSdk 37）
 
 ## 一、功能
@@ -100,8 +100,8 @@ v1.1/v1.2 已补钩转换方法，并在两个 UI 绑定入口（`MineFragment#v
 ## 三、安装
 
 1. 需要 **API ≥ 102 的 libxposed 框架**（新版 LSPosed 等）。模块声明 `minApiVersion=102`、`targetApiVersion=102`、`staticScope=true`。
-2. 安装 `DDDJ助手-v1.2.apk`，启用模块，作用域勾选 `cn.ddegame.ddapp`（`scope.list` 已内置）。
-3. 打开「DDDJ 助手」填数值 / 开关 → 保存（页面底部显示是否连上 LSPosed 服务）。
+2. 安装 `东东电竞助手-v1.6.0.apk`，启用模块，作用域勾选 `cn.ddegame.ddapp`（`scope.list` 已内置）。
+3. 打开「东东电竞助手」填数值 / 开关 → 保存（页面底部显示是否连上 LSPosed 服务）。
 4. 强制停止并重启 `cn.ddegame.ddapp`（或热重载模块）后生效。
 
 ## 四、构建

@@ -157,7 +157,7 @@ public class SettingsActivity extends Activity {
 
     private void buildHeader() {
         TextView title = new TextView(this);
-        title.setText("DDDJ 助手");
+        title.setText("东东电竞助手");
         title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(cText);
