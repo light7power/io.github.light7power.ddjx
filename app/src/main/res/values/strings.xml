@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DDDJ 助手</string>
+    <string name="module_description">针对 cn.ddegame.ddapp 的 libxposed 模块：自定义 VIP/钻石/猫粮/关注粉丝等展示数值，消息防撤回。</string>
+</resources>

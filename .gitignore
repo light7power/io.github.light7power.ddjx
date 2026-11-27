@@ -1,0 +1,9 @@
+local.properties
+.gradle/
+build/
+app/build/
+*.iml
+.idea/
+# 本地产物
+*.apk
+.gh_token
